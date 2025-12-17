@@ -1,0 +1,354 @@
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+
+public class SmartBankAppFinal extends Frame {
+
+    CardLayout cards = new CardLayout();
+    Panel mainPanel = new Panel(cards);
+
+    String currentUser = "";
+    double balance = 5000;
+    java.util.List<String> history = new ArrayList<>();
+    
+    Color navy = new Color(10, 40, 90);
+    Color gold = new Color(218, 165, 32);
+    Color teal = new Color(0, 128, 128);
+
+    public SmartBankAppFinal() {
+        super("SmartBank - Online Banking System");
+        setSize(900, 600);
+        setLayout(new BorderLayout());
+        add(mainPanel, BorderLayout.CENTER);
+        setLocationRelativeTo(null);
+
+        buildLoginPage();
+        buildDashboard();
+        buildDepositPage();
+        buildWithdrawPage();
+        buildTransferPage();
+        buildHistoryPage();
+
+        addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent e) {
+                System.exit(0);
+            }
+        });
+
+        setVisible(true);
+    }
+    void buildLoginPage() {
+    Panel login = new Panel(new GridBagLayout());
+    login.setBackground(new Color(176, 176, 176)); // Ash color
+
+    GridBagConstraints gbc = new GridBagConstraints();
+    gbc.insets = new Insets(10, 10, 10, 10);
+    gbc.anchor = GridBagConstraints.WEST;
+
+    Label title = new Label("SmartBank Login");
+    title.setFont(new Font("Arial", Font.BOLD, 32));
+    title.setForeground(Color.BLACK);
+
+    TextField userField = new TextField(20);
+    userField.setBackground(Color.WHITE);
+
+    TextField passField = new TextField(20);
+    passField.setEchoChar('*');
+    passField.setBackground(Color.WHITE);
+
+    Button loginBtn = new Button("Login");
+    loginBtn.setBackground(gold);
+    loginBtn.setForeground(Color.BLACK);
+    loginBtn.setFont(new Font("Arial", Font.BOLD, 14));
+
+    Label userLabel = new Label("Username:");
+    userLabel.setFont(new Font("Arial", Font.BOLD, 16));
+    userLabel.setForeground(Color.BLACK);
+
+    Label passLabel = new Label("Password:");
+    passLabel.setFont(new Font("Arial", Font.BOLD, 16));
+    passLabel.setForeground(Color.BLACK);
+
+    gbc.gridx = 0;
+    gbc.gridy = 0;
+    login.add(title, gbc);
+
+    gbc.gridy++;
+    login.add(userLabel, gbc);
+    gbc.gridy++;
+    login.add(userField, gbc);
+
+    gbc.gridy++;
+    login.add(passLabel, gbc);
+    gbc.gridy++;
+    login.add(passField, gbc);
+
+    gbc.gridy++;
+    login.add(loginBtn, gbc);
+
+    loginBtn.addActionListener(e -> {
+        if (userField.getText().trim().isEmpty()) {
+            showMessage("Enter username!");
+            return;
+        }
+        currentUser = userField.getText().trim();
+        cards.show(mainPanel, "dashboard");
+    });
+
+    mainPanel.add(login, "login");
+}
+    
+    Panel dashboardPanel;
+    Label balanceLabel;
+
+    void buildDashboard() {
+        dashboardPanel = new Panel(new GridBagLayout());
+        dashboardPanel.setBackground(teal);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(12, 12, 12, 12);
+        gbc.anchor = GridBagConstraints.WEST;
+
+        Label title = new Label("SmartBank Dashboard");
+        title.setFont(new Font("Arial", Font.BOLD, 26));
+        title.setForeground(Color.WHITE);
+
+        balanceLabel = new Label("Balance: Rs " + balance);
+        balanceLabel.setFont(new Font("Arial", Font.BOLD, 20));
+        balanceLabel.setForeground(Color.WHITE);
+
+        Button depositBtn = new Button("Deposit");
+        styleBtn(depositBtn);
+        Button withdrawBtn = new Button("Withdraw");
+        styleBtn(withdrawBtn);
+        Button transferBtn = new Button("Transfer");
+        styleBtn(transferBtn);
+        Button historyBtn = new Button("Transactions");
+        styleBtn(historyBtn);
+        Button logoutBtn = new Button("Logout");
+        styleBtn(logoutBtn);
+
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        dashboardPanel.add(title, gbc);
+
+        gbc.gridy++;
+        dashboardPanel.add(balanceLabel, gbc);
+
+        gbc.gridy++;
+        dashboardPanel.add(depositBtn, gbc);
+        gbc.gridy++;
+        dashboardPanel.add(withdrawBtn, gbc);
+        gbc.gridy++;
+        dashboardPanel.add(transferBtn, gbc);
+        gbc.gridy++;
+        dashboardPanel.add(historyBtn, gbc);
+        gbc.gridy++;
+        dashboardPanel.add(logoutBtn, gbc);
+
+        depositBtn.addActionListener(e -> cards.show(mainPanel, "deposit"));
+        withdrawBtn.addActionListener(e -> cards.show(mainPanel, "withdraw"));
+        transferBtn.addActionListener(e -> cards.show(mainPanel, "transfer"));
+        historyBtn.addActionListener(e -> loadHistory());
+        logoutBtn.addActionListener(e -> cards.show(mainPanel, "login"));
+
+        mainPanel.add(dashboardPanel, "dashboard");
+    }
+
+    void styleBtn(Button b) {
+        b.setBackground(gold);
+        b.setForeground(Color.BLACK);
+        b.setFont(new Font("Arial", Font.BOLD, 14));
+    }
+
+    void buildDepositPage() {
+        Panel p = buildAmountPage("Deposit Amount", "Deposit", amt -> {
+            balance += amt;
+            history.add("Deposit: +Rs" + amt + " | Balance: Rs" + balance);
+            updateBalance();
+            showMessage("Deposit Successful!");
+        });
+        mainPanel.add(p, "deposit");
+    }
+
+    void buildWithdrawPage() {
+        Panel p = buildAmountPage("Withdraw Amount", "Withdraw", amt -> {
+            if (amt > balance) {
+                showMessage("Insufficient balance!");
+                return;
+            }
+            balance -= amt;
+            history.add("Withdraw: -Rs" + amt + " | Balance: Rs" + balance);
+            updateBalance();
+            showMessage("Withdrawal Successful!");
+        });
+        mainPanel.add(p, "withdraw");
+    }
+
+    void buildTransferPage() {
+        Panel page = new Panel(new GridBagLayout());
+        page.setBackground(navy);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(10, 10, 10, 10);
+        gbc.anchor = GridBagConstraints.WEST;
+
+        Label title = new Label("Transfer Amount");
+        title.setFont(new Font("Arial", Font.BOLD, 22));
+        title.setForeground(Color.WHITE);
+
+        TextField toAcc = new TextField(15);
+        TextField amount = new TextField(10);
+        Button send = new Button("Transfer");
+        styleBtn(send);
+        Button back = new Button("Back");
+        styleBtn(back);
+
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        page.add(title, gbc);
+        gbc.gridy++;
+        page.add(new Label("To Account:"), gbc);
+        gbc.gridy++;
+        page.add(toAcc, gbc);
+        gbc.gridy++;
+        page.add(new Label("Amount:"), gbc);
+        gbc.gridy++;
+        page.add(amount, gbc);
+        gbc.gridy++;
+        page.add(send, gbc);
+        gbc.gridy++;
+        page.add(back, gbc);
+
+        send.addActionListener(e -> {
+            try {
+                double amt = Double.parseDouble(amount.getText());
+                if (amt <= 0) {
+                    showMessage("Enter valid amount!");
+                    return;
+                }
+                if (amt > balance) {
+                    showMessage("Insufficient funds!");
+                    return;
+                }
+                balance -= amt;
+                history.add("Transfer: -Rs" + amt + " to " + toAcc.getText());
+                updateBalance();
+                showMessage("Transfer Successful!");
+                amount.setText("");
+                toAcc.setText("");
+            } catch (NumberFormatException ex) {
+                showMessage("Enter valid number!");
+            }
+        });
+
+        back.addActionListener(e -> cards.show(mainPanel, "dashboard"));
+
+        mainPanel.add(page, "transfer");
+    }
+
+    interface AmountAction {
+        void run(double amt);
+    }
+
+    Panel buildAmountPage(String titleText, String btnText, AmountAction action) {
+        Panel page = new Panel(new GridBagLayout());
+        page.setBackground(navy);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(12, 12, 12, 12);
+        gbc.anchor = GridBagConstraints.WEST;
+
+        Label title = new Label(titleText);
+        title.setFont(new Font("Arial", Font.BOLD, 22));
+        title.setForeground(Color.WHITE);
+
+        TextField amtField = new TextField(10);
+        Button btn = new Button(btnText);
+        styleBtn(btn);
+        Button back = new Button("Back");
+        styleBtn(back);
+
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        page.add(title, gbc);
+        gbc.gridy++;
+        page.add(amtField, gbc);
+        gbc.gridy++;
+        page.add(btn, gbc);
+        gbc.gridy++;
+        page.add(back, gbc);
+
+        btn.addActionListener(e -> {
+            try {
+                double amt = Double.parseDouble(amtField.getText());
+                if (amt <= 0) {
+                    showMessage("Enter valid amount!");
+                    return;
+                }
+                action.run(amt);
+                amtField.setText("");
+            } catch (NumberFormatException ex) {
+                showMessage("Enter valid number!");
+            }
+        });
+
+        back.addActionListener(e -> cards.show(mainPanel, "dashboard"));
+
+        return page;
+    }
+
+    Panel historyPage = new Panel(new BorderLayout());
+    TextArea historyArea = new TextArea();
+
+    void buildHistoryPage() {
+        historyPage.setBackground(Color.WHITE);
+        historyArea.setEditable(false);
+        Button back = new Button("Back");
+        styleBtn(back);
+
+        historyPage.add(historyArea, BorderLayout.CENTER);
+        historyPage.add(back, BorderLayout.SOUTH);
+
+        back.addActionListener(e -> cards.show(mainPanel, "dashboard"));
+
+        mainPanel.add(historyPage, "history");
+    }
+
+    void loadHistory() {
+        StringBuilder sb = new StringBuilder();
+        if (history.isEmpty()) {
+            sb.append("No transactions yet.");
+        } else {
+            for (String s : history) {
+                sb.append(s).append("\n");
+            }
+        }
+        historyArea.setText(sb.toString());
+        cards.show(mainPanel, "history");
+    }
+
+    void updateBalance() {
+        balanceLabel.setText("Balance: Rs " + balance);
+    }
+
+    void showMessage(String msg) {
+        Dialog d = new Dialog(this, "Message", true);
+        d.setLayout(new FlowLayout());
+        d.setSize(300, 150);
+        d.add(new Label(msg));
+        Button ok = new Button("OK");
+        d.add(ok);
+        ok.addActionListener(e -> d.dispose());
+        d.addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent e) {
+                d.dispose();
+            }
+        });
+        d.setLocationRelativeTo(this);
+        d.setVisible(true);
+    }
+
+    public static void main(String[] args) {
+        new SmartBankAppFinal();
+    }
+}
